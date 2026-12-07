@@ -1,0 +1,720 @@
+{
+  "name": "WhatsApp Sales Assistant - Demo (Public)",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "vv-farms-whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8e5a173d-a21e-442e-a39a-cd3620a7f387",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first().json;\nconst body = input.body ?? {};\n\nreturn [\n  {\n    json: {\n      customer_phone: String(body.customer_phone ?? body.from ?? \"\"),\n      customer_name: String(body.customer_name ?? body.name ?? \"Unknown\"),\n      message: String(body.message ?? \"\"),\n      source: String(body.source ?? \"whatsapp\"),\n      received_at: new Date().toISOString()\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9aa7abe1-5268-40c7-88bd-0522d46ba3ff",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "customer_phone",
+              "fieldValue": "={{ $('Code in JavaScript').first().json.customer_phone }}"
+            },
+            {
+              "fieldId": "customer_name",
+              "fieldValue": "={{ $('Code in JavaScript').first().json.customer_name }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "={{ $('Code in JavaScript').first().json.source }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        864,
+        112
+      ],
+      "id": "9190436e-d8ce-4d65-84da-7b6c966fad46",
+      "name": "Create a row"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "customer_phone",
+              "condition": "eq",
+              "keyValue": "={{ $json.customer_phone}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "689c514e-f50e-46fd-8c61-385264d0ba9b",
+      "name": "Get many rows",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "eaf5a70d-543d-467d-9bc0-29b86e3a2396",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d07581a9-30d6-461f-8afd-c6afa4f0dacd",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id}}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "customer_name",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.customer_name }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -32
+      ],
+      "id": "ad69a22a-b329-4716-8a48-59194b729ec2",
+      "name": "Update a row"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1104,
+        -32
+      ],
+      "id": "d3d8c626-e505-4c7a-9c1a-91a298c35035",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "tableId": "conversations",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_id",
+              "fieldValue": "={{ $json.id }}"
+            },
+            {
+              "fieldId": "direction",
+              "fieldValue": "inbound"
+            },
+            {
+              "fieldId": "message",
+              "fieldValue": "={{ $('Code in JavaScript').first().json.message }}"
+            },
+            {
+              "fieldId": "channel",
+              "fieldValue": "whatsapp"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        -32
+      ],
+      "id": "a19b136f-1133-433c-95e4-aefaa97a0c11",
+      "name": "Create a row1"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "project_knowledge",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "is_demo",
+              "condition": "eq",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        -32
+      ],
+      "id": "3226d276-fa64-4285-a227-9aeac0456cbc",
+      "name": "Get many rows1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const knowledgeRows = $input.all().map(item => item.json);\n\n// Remove duplicate knowledge records using their IDs\nconst uniqueKnowledge = [\n  ...new Map(\n    knowledgeRows.map(row => [row.id, row])\n  ).values()\n];\n\n// Get the original customer message\nconst customer = $('Code in JavaScript').first().json;\n\n// Build the knowledge context\nconst knowledgeContext = uniqueKnowledge\n  .map(row => `${row.title}: ${row.content}`)\n  .join('\\n\\n');\n\nreturn [\n  {\n    json: {\n      customer_phone: customer.customer_phone,\n      customer_name: customer.customer_name,\n      customer_message: customer.message,\n      knowledge_context: knowledgeContext,\n      ai_prompt: `You are a helpful sales assistant for a fictional demo property project.\n\nIMPORTANT:\n- This is fictional demo data, not a real property.\n- Answer only using the knowledge provided below.\n- Never invent prices, facilities, locations, or promises.\n- If the information is unavailable, say that a sales representative will confirm it.\n\nPROJECT KNOWLEDGE:\n${knowledgeContext}\n\nCUSTOMER MESSAGE:\n${customer.message}\n\nWrite a concise, natural WhatsApp-style response.`\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        -32
+      ],
+      "id": "8616191f-c254-4685-8697-5fa8e8f50d80",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    model: \"qwen2.5:3b\",\n    messages: [\n      {\n        role: \"user\",\n        content: $('Code in JavaScript1').first().json.ai_prompt\n      }\n    ],\n    stream: false\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2096,
+        176
+      ],
+      "id": "a622ad88-ef2c-40f8-9482-a50db227ebd2",
+      "name": "Ollama AI Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst original = $('Code in JavaScript1').first().json;\n\nreturn [\n  {\n    json: {\n      customer_phone: original.customer_phone,\n      customer_name: original.customer_name,\n      customer_message: original.customer_message,\n      ai_reply: response.message?.content ?? \"Sorry, I couldn't generate a response right now.\",\n      ai_model: response.model,\n      generated_at: response.created_at\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        192
+      ],
+      "id": "ba9a6555-e360-447a-88c3-775c3ff04526",
+      "name": "Extract AI Reply"
+    },
+    {
+      "parameters": {
+        "tableId": "conversations",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_id",
+              "fieldValue": "={{ $('Merge').first().json.id }}"
+            },
+            {
+              "fieldId": "direction",
+              "fieldValue": "outbound"
+            },
+            {
+              "fieldId": "message",
+              "fieldValue": "={{ $json.ai_reply }}"
+            },
+            {
+              "fieldId": "channel",
+              "fieldValue": "whatsapp"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2624,
+        176
+      ],
+      "id": "9125a4a2-fe98-4c66-9193-16b393d80c08",
+      "name": "Save AI Reply"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\n\nconst qualificationPrompt = `\nYou are a real estate lead qualification assistant.\n\nAnalyze ONLY the customer's message. Extract facts explicitly stated by the customer.\nDo not invent or assume missing information.\n\nCUSTOMER MESSAGE:\n${data.customer_message}\n\nEXTRACTION RULES:\n\n1. budget_min:\n   Minimum budget in INR. Return a number or null.\n2. budget_max:\n   Maximum budget in INR. Return a number or null.\n   Convert lakh and crore amounts into actual INR numbers.\n3. purpose:\n   \"Investment\", \"Personal Use\", or null.\n4. plot_requirement:\n   Preferred plot size in square feet, or null.\n5. purchase_timeline:\n   Expected buying timeline in the customer's own terms, or null.\n6. assigned_to:\n   \"Senior Sales Executive\" if the explicitly stated budget exceeds 10000000 INR.\n   Otherwise null.\n7. human_takeover:\n   true if the explicitly stated budget exceeds 10000000 INR.\n   Otherwise false.\n\nLEAD SCORING:\n\nAward points only when supported by the message:\n\n- Explicit enquiry about the property: 10 points.\n- Clear buying or investment interest: 15 points.\n- Requests a site visit: 35 points.\n- Provides a budget: 15 points.\n- Provides a plot size preference: 10 points.\n- Provides a purchase timeline: 15 points.\n\nMaximum score: 100.\n\nLEAD TEMPERATURE:\n- Hot: 70–100\n- Warm: 25–69\n- Cold: 0–24\n\nA site visit request alone should normally score 45\n(10 enquiry + 35 site visit) and be classified as Warm.\n\nIMPORTANT:\n- Never award points for information that was not provided.\n- Do not assume a budget, plot size, purpose or timeline.\n- Do not classify someone as Hot merely because they ask a question.\n- Calculate the score using the rules above.\n- Return ONLY valid JSON.\n- No Markdown, comments or explanations.\n\nREQUIRED JSON FORMAT:\n{\n  \"budget_min\": null,\n  \"budget_max\": null,\n  \"purpose\": null,\n  \"plot_requirement\": null,\n  \"purchase_timeline\": null,\n  \"lead_temperature\": \"Warm\",\n  \"lead_score\": 45,\n  \"assigned_to\": null,\n  \"human_takeover\": false\n}\n`;\n\nreturn [{\n  json: {\n    ...data,\n    qualification_prompt: qualificationPrompt\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        -48
+      ],
+      "id": "36eb0358-ca90-4af6-a9ab-3ce67af27e9c",
+      "name": "Prepare Lead Qualification"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen2.5:3b\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify($json.qualification_prompt) }}\n    }\n  ],\n  \"stream\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2336,
+        -48
+      ],
+      "id": "5eb4543c-3ca4-47a8-8bc6-d9a2c482184b",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst response = $input.first().json;\nconst raw = response.message?.content ?? \"\";\n\nconst cleaned = raw\n  .replace(/```json/gi, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nlet qualification;\n\ntry {\n  qualification = JSON.parse(cleaned);\n} catch (error) {\n  throw new Error(\"Invalid qualification JSON: \" + cleaned);\n}\n\nconst original = $('Prepare Lead Qualification').first().json;\nconst message = original.customer_message.toLowerCase();\n\n// Convert crore/lakh amounts into INR.\nfunction toINR(value, unit) {\n  const amount = Number(value);\n  if (unit.startsWith(\"crore\") || unit === \"cr\") return amount * 10000000;\n  if (unit.startsWith(\"lakh\") || unit === \"lac\" || unit === \"lacs\") return amount * 100000;\n  return amount;\n}\n\n// Detect an explicitly stated budget range.\nconst rangeRegex = /(?:between\\s+)?(\\d+(?:\\.\\d+)?)\\s*(crores?|cr|lakhs?|lacs?)\\s*(?:and|to|-)\\s*(\\d+(?:\\.\\d+)?)\\s*(crores?|cr|lakhs?|lacs?)/i;\n\nconst rangeMatch = message.match(rangeRegex);\n\nif (rangeMatch) {\n  qualification.budget_min = toINR(rangeMatch[1], rangeMatch[2]);\n  qualification.budget_max = toINR(rangeMatch[3], rangeMatch[4]);\n}\n\n// Enforce senior escalation using the extracted budget.\nconst maxBudget = Number(qualification.budget_max ?? 0);\n\nif (maxBudget > 10000000) {\n  qualification.assigned_to = \"Senior Sales Executive\";\n  qualification.human_takeover = true;\n} else {\n  qualification.assigned_to = null;\n  qualification.human_takeover = false;\n}\n\n// Calculate score consistently from the customer's message.\nlet score = 0;\n\nif (/plot|property|project|site visit|buy|purchase|invest/i.test(message)) score += 10;\nif (/interested in buying|investment|want to buy|looking to buy|purchase/i.test(message)) score += 15;\nif (/site visit/i.test(message)) score += 35;\nif (qualification.budget_min !== null || qualification.budget_max !== null) score += 15;\nif (qualification.plot_requirement !== null) score += 10;\nif (qualification.purchase_timeline !== null) score += 15;\n\nqualification.lead_score = Math.min(score, 100);\nqualification.lead_temperature =\n  score >= 70 ? \"Hot\" : score >= 25 ? \"Warm\" : \"Cold\";\n\nreturn [{\n  json: {\n    customer_phone: original.customer_phone,\n    customer_name: original.customer_name,\n    customer_message: original.customer_message,\n    ...qualification\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2560,
+        -48
+      ],
+      "id": "32be53a8-f849-41a6-a3e3-dcf785ed001d",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Merge').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "budget_min",
+              "fieldValue": "={{ $json.budget_min }}"
+            },
+            {
+              "fieldId": "budget_max",
+              "fieldValue": "={{ $json.budget_max }}"
+            },
+            {
+              "fieldId": "purpose",
+              "fieldValue": "={{ $json.purpose }}"
+            },
+            {
+              "fieldId": "plot_requirement",
+              "fieldValue": "={{ $json.plot_requirement }}"
+            },
+            {
+              "fieldId": "purchase_timeline",
+              "fieldValue": "={{ $json.purchase_timeline }}"
+            },
+            {
+              "fieldId": "lead_temperature",
+              "fieldValue": "={{ String($json.lead_temperature ?? '').replaceAll('\\\\t', '').trim() }}"
+            },
+            {
+              "fieldId": "lead_score",
+              "fieldValue": "={{ $json.lead_score }}"
+            },
+            {
+              "fieldId": "assigned_to",
+              "fieldValue": "={{ $json.assigned_to }}"
+            },
+            {
+              "fieldId": "human_takeover",
+              "fieldValue": "={{ $json.human_takeover }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2784,
+        -48
+      ],
+      "id": "78a6930b-5c39-4a70-9cf0-bb3eb766268d",
+      "name": "Update a row1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a648a297-5959-4b86-a595-68766e787a59",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1328,
+        -32
+      ],
+      "id": "2a1d1895-5f5a-4ece-bb53-cb83ce29da92",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9f6fb785-d700-4098-8211-6b379d936042",
+              "leftValue": "={{ $json.human_takeover }}",
+              "rightValue": "={{ $('Merge').first().json.human_takeover }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2992,
+        -48
+      ],
+      "id": "3ed1f13e-d43a-4cbc-9aa0-8168002b3e7e",
+      "name": "Check Human Takeover"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query[\"hub.challenge\"] }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        208,
+        -144
+      ],
+      "id": "f21915d6-3ae0-4330-8789-9a1f4f7caf7f",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get many rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row1": {
+      "main": [
+        [
+          {
+            "node": "Get many rows1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama AI Response": {
+      "main": [
+        [
+          {
+            "node": "Extract AI Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract AI Reply": {
+      "main": [
+        [
+          {
+            "node": "Save AI Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead Qualification": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Update a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Create a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Human Takeover": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Ollama AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row1": {
+      "main": [
+        [
+          {
+            "node": "Check Human Takeover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

@@ -32,7 +32,7 @@ This is a **local prototype / work in progress**. The exported workflow is not a
 
 ## Workflow file
 
-`workflow/whatsapp-sales-assistant-demo.json`
+`whatsapp-sales-assistant-demo.json`
 
 Import this JSON into n8n. Configure your own Supabase credentials and ensure the Ollama endpoint is reachable from your n8n runtime before executing it.
 
